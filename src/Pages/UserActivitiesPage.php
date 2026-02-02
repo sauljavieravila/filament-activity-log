@@ -7,12 +7,14 @@ namespace AlizHarb\ActivityLog\Pages;
 use AlizHarb\ActivityLog\ActivityLogPlugin;
 use AlizHarb\ActivityLog\Models\Activity;
 use AlizHarb\ActivityLog\Resources\ActivityLogs\ActivityLogResource;
+use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
@@ -149,13 +151,19 @@ class UserActivitiesPage extends Page implements HasTable
                 SelectFilter::make('causer_id')
                     ->label(__('filament-activity-log::activity.filter.causer'))
                     ->options(function () {
-                        $model = config('auth.providers.users.model');
+                        $guardName = Filament::getCurrentPanel()?->getAuthGuard();
 
-                        if (! class_exists($model)) {
+                        $provider = Auth::guard($guardName)->getProvider();
+
+                        $causerClass = $provider instanceof EloquentUserProvider
+                            ? $provider->getModel()
+                            : null;
+
+                        if (! $causerClass || ! class_exists($causerClass)) {
                             return [];
                         }
 
-                        return $model::query()->pluck('name', 'id')->toArray();
+                        return $causerClass::query()->pluck('name', 'id')->toArray();
                     })
                     ->searchable()
                     ->preload()

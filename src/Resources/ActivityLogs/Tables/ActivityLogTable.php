@@ -22,7 +22,9 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Spatie\Activitylog\Models\Activity;
 
@@ -191,7 +193,14 @@ class ActivityLogTable
                 SelectFilter::make('causer_id')
                     ->label(__('filament-activity-log::activity.table.filter.causer'))
                     ->options(function () {
-                        $causerClass = config('auth.providers.users.model');
+                        $guardName = Filament::getCurrentPanel()?->getAuthGuard();
+
+                        $provider = Auth::guard($guardName)->getProvider();
+
+                        $causerClass = $provider instanceof EloquentUserProvider
+                            ? $provider->getModel()
+                            : null;
+
                         if (! $causerClass || ! class_exists($causerClass)) {
                             return [];
                         }
